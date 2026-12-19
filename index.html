@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>منصة الإتقان | تدريب ذكي للاختبارات النهائية</title>
+<meta name="description" content="منصة تدريب منظمة: اختر المادة، درّب نفسك قسماً قسماً، امتحن بوقت، والمعلم الذكي يدرّبك على أخطائك حتى الإتقان.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+
+<div class="app">
+  <!-- ============ TOP BAR: المواد في الأعلى ============ -->
+  <header class="topbar">
+    <button class="menu-toggle" id="menuToggle" aria-label="القائمة">☰</button>
+    <div class="brand">
+      <div class="brand-mark">إ</div>
+      <div>
+        <div class="brand-name">منصة الإتقان</div>
+        <div class="brand-sub">اختر المادة وابدأ</div>
+      </div>
+    </div>
+    <nav class="subject-tabs" id="subjectTabs" aria-label="المواد"></nav>
+    <div class="top-countdown" id="topCountdown" hidden>
+      <span>امتحان الإنجليزي غداً</span><strong id="cdLeft">—</strong>
+    </div>
+  </header>
+
+  <div class="shell">
+    <!-- ============ SIDEBAR: أدوات المادة + قائمة الامتحانات ============ -->
+    <aside class="sidebar" id="sidebar">
+      <div class="side-subject" id="sideSubject"></div>
+
+      <nav class="nav" id="toolsNav">
+                        <button class="nav-item active" data-view="exam"><span class="ni">◷</span> الامتحانات</button>
+        <button class="nav-item" data-view="history"><span class="ni">↺</span> سجل اختباراتي</button>
+        <button class="nav-item" data-view="weak"><span class="ni">★</span> نقاط ضعفي <span class="badge" id="weakBadge" hidden>0</span></button>
+        <button class="nav-item" data-view="teacher"><span class="ni">AI</span> المعلم الذكي</button>
+              </nav>
+
+      
+      <div class="sidebar-foot">
+        <button class="btn-ghost-danger" id="resetBtn" title="مسح كل التقدم والأخطاء المحفوظة">تصفير التقدم</button>
+      </div>
+    </aside>
+
+    <!-- ============ MAIN ============ -->
+    <main class="main">
+      <!-- HOME / نظرة عامة للمادة الحالية -->
+      <section class="view active" id="view-exam">
+        <header class="page-head">
+          <h1>امتحانات <span id="examPageSubject">المادة</span></h1>
+          <p>اختر الامتحان من القائمة: امتحان لكل قسم أو صفحة، أو امتحان شامل، أو عشوائي. اختر إجابتك وسيُعلَّم اختيارك فوراً (أخضر إن صح، أحمر إن خطأ) دون إظهار الإجابة الصحيحة أثناء الامتحان — وبعد التسليم تظهر المراجعة والشروح كاملة، وكل خطأ يدخل «نقاط ضعفي».</p>
+        </header>
+        <div class="card" id="examProgress" style="margin-bottom:18px"></div>
+        <label class="check-label exam-exact"><input type="checkbox" id="examExactToggle"> ترتيب الملف الحرفي للخيارات <small>(للحفظ الحرفي — اتركه مطفأً في أول مرة لتتدرّب على الفهم)</small></label>
+        <div class="exam-list" id="examList"></div>
+        <div id="examHost"></div>
+      </section>
+
+      <!-- WEAK -->
+      <section class="view" id="view-weak">
+        <header class="page-head">
+          <h1>نقاط ضعفي — تدريب المعلم الذكي</h1>
+          <p>كل سؤال أخطأت فيه يُحفظ هنا. المنهج: تدريبه حتى تحلّه صح <b>3 مرات متتالية</b>، فتتخرّج من القائمة.</p>
+        </header>
+        <div class="card teacher-summary" id="weakSummary"></div>
+        <div id="weakHost"></div>
+        <div class="weak-list" id="weakList"></div>
+      </section>
+
+      <!-- HISTORY -->
+      <section class="view" id="view-history">
+        <header class="page-head">
+          <h1>سجل اختباراتي</h1>
+          <p>كل اختبار سجلته محفوظ هنا بتاريخه ونتيجته. اضغط «عرض النتيجة» لترى نتيجتك وأخطاءك وشرح كل سؤال مرة أخرى.</p>
+        </header>
+        <div class="row-gap" id="historyFilterRow" style="align-items:center;margin-bottom:16px">
+          <label style="font-weight:800;color:#dbe4ff">المادة:
+            <select id="historyFilter" style="background:#12180e;color:#eef1ff;border:1px solid var(--line);border-radius:11px;padding:9px 12px;font-weight:700;margin-inline-start:6px">
+              <option value="all">كل المواد</option>
+              <option value="english">الإنجليزي</option>
+              <option value="math">الرياضيات</option>
+              <option value="chemistry">الكيمياء</option>
+              <option value="physics">الفيزياء</option>
+              <option value="earth">علم الأرض</option>
+            </select>
+          </label>
+        </div>
+        <div class="history-list" id="historyList"></div>
+        <div id="historyHost"></div>
+      </section>
+
+      <!-- TEACHER CHAT -->
+      <section class="view" id="view-teacher">
+        <header class="page-head">
+          <h1>المعلم الذكي</h1>
+          <p>تحدث معه مثل الشات: اسأله عن شرح أي نقطة، أو عن أخطائك، أو اطلب منه جلسة تدريب أو امتحاناً — وهو يعرف تقدّمك المحفوظ في هذه المادة.</p>
+        </header>
+        <div class="chat-shell">
+          <div class="card chat-panel">
+            <div class="chat-head">
+              <div class="teacher-avatar small">AI</div>
+              <div class="chat-head-txt">
+                <b>المعلم الذكي</b>
+                <span id="chatSubjectLine">—</span>
+              </div>
+              <div class="chat-status" id="chatStatus"></div>
+            </div>
+            <div class="chat-log" id="chatLog"></div>
+            <div class="chat-chips" id="chatChips"></div>
+            <form class="chat-form" id="chatForm">
+              <input id="chatInput" type="text" placeholder="اكتب سؤالك هنا... مثال: ما هي أخطائي؟ أو اشرح لي هذه النقطة" autocomplete="off">
+              <button class="btn btn-primary" type="submit">إرسال</button>
+            </form>
+          </div>
+          <div class="chat-side">
+            <div class="card" id="teacherAnalysis"></div>
+            <div class="card">
+              <h3 class="card-title">إجراءات سريعة</h3>
+              <div class="side-actions">
+                <button class="btn btn-primary btn-small" id="teacherDrillBtn">درّبني على أخطائي</button>
+                <button class="btn btn-outline btn-small" id="teacherTrainBtn">امتحان عشوائي 20 سؤالاً</button>
+                <button class="btn btn-outline btn-small" id="teacherFullBtn">امتحان شامل</button>
+              </div>
+            </div>
+            <div class="card">
+              <h3 class="card-title">خطة الإتقان</h3>
+              <ol class="plan-steps" id="teacherPlan"></ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WRITING (English) -->
+      <section class="view" id="view-writing">
+        <header class="page-head">
+          <h1>الكتابة — Worksheet 8</h1>
+          <p>سؤالان متوقعان بنفس صيغة الملف. احفظ الجدول والكلمات المفتاحية، ثم اكتب من ذاكرتك وقارن بالنموذج.</p>
+        </header>
+        <div id="writingHost"></div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="data.js"></script>
+<script src="subjects-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
