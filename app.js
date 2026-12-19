@@ -72,13 +72,13 @@ function weakIds(scope=currentSubject){
 }
 function totals(scope=currentSubject){
   let a=0,c=0,m=0;
-  for(const q of BANK[scope].questions){ const r=state.stats[q.id]; if(r){a+=r.a;c+=r.c; if(r.streak>=3)m++;} }
+  for(const q of BANK[scope].questions){ const r=state.stats[q.id]; if(r){a+=r.a;c+=r.c; if(r.streak>=1)m++;} }
   return {attempts:a, correct:c, mastered:m, total:BANK[scope].questions.length, accuracy:a?Math.round(c/a*100):null};
 }
 function unitStats(unitId, scope=currentSubject){
   const qs=BANK[scope].questions.filter(q=>q.unit===unitId);
   let m=0,a=0,c=0;
-  for(const q of qs){ const r=state.stats[q.id]; if(r){a+=r.a;c+=r.c; if(r.streak>=3)m++;} }
+  for(const q of qs){ const r=state.stats[q.id]; if(r){a+=r.a;c+=r.c; if(r.streak>=1)m++;} }
   return {total:qs.length, mastered:m, attempts:a, correct:c, pct:qs.length?Math.round(m/qs.length*100):0};
 }
 function weakestUnit(scope=currentSubject){
@@ -192,7 +192,8 @@ function renderExamProgress(){
       const wInUnit=wk.filter(id=>QMAP.get(id).unit===u.id).length;
       const last=lastExam("u"+u.id);
       const isWeakest=(wu===u.id && wInUnit>0);
-      return `<div class="progress-row ${isWeakest?'weakest':''}">
+      const rowCls = wInUnit>=6 ? 'bad' : (wInUnit>=1 ? 'warn' : '');
+      return `<div class="progress-row ${rowCls}">
         <div><span class="pr-title">${esc(u.title)}</span> <span class="pr-sub">· ${st.total} سؤالاً · متقن ${st.mastered} · أخطاء معلّقة ${wInUnit}${last?` · آخر امتحان ${last.pct}%`:""}${isWeakest?' · <b style="color:#e5a894">الأضعف حالياً</b>':""}</span></div>
         <div class="pr-actions">
           <button class="btn btn-small btn-outline" data-exam-start="u${u.id}">امتحن هذه الصفحة</button>

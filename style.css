@@ -328,7 +328,8 @@ body.focus-mode .q-passage p{font-size:16px}
 .exit-exam-btn{margin-inline-start:auto}
 /* ===== Exam progress panel rows ===== */
 .progress-row{display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:15px;background:rgba(255,255,255,.03)}
-.progress-row.weakest{border-color:rgba(201,123,106,.65);background:rgba(166,74,63,.10)}
+.progress-row.bad,.progress-row.weakest{border-color:rgba(201,123,106,.65);background:rgba(166,74,63,.10)}
+.progress-row.warn{border-color:rgba(201,162,85,.6);background:rgba(245,158,11,.08)}
 .progress-rows{display:flex;flex-direction:column;gap:9px;margin-top:13px}
 .pr-title{font-weight:900;color:#eef1ff;font-size:15px}
 .pr-sub{font-size:12.5px;color:var(--muted);font-weight:700}
