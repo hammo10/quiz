@@ -85,7 +85,7 @@ function weakestUnit(scope=currentSubject){
   let worst=null, acc=101;
   for(const u of BANK[scope].units){ const s=unitStats(u.id,scope); if(!s.attempts) continue;
     const p=s.correct/s.attempts*100; if(p<acc){acc=p;worst=u.id;} }
-  return worst;
+  return acc>=100?null:worst; /* لا «أضعف» إذا كانت كل المحاولات كاملة */
 }
 function examMinutes(count, kind){
   if(kind==="full") return Math.max(20, Math.round(count*0.85));
@@ -191,7 +191,7 @@ function renderExamProgress(){
       const st=unitStats(u.id);
       const wInUnit=wk.filter(id=>QMAP.get(id).unit===u.id).length;
       const last=lastExam("u"+u.id);
-      const isWeakest=(wu===u.id && st.attempts>0);
+      const isWeakest=(wu===u.id && wInUnit>0);
       return `<div class="progress-row ${isWeakest?'weakest':''}">
         <div><span class="pr-title">${esc(u.title)}</span> <span class="pr-sub">· ${st.total} سؤالاً · متقن ${st.mastered} · أخطاء معلّقة ${wInUnit}${last?` · آخر امتحان ${last.pct}%`:""}${isWeakest?' · <b style="color:#e5a894">الأضعف حالياً</b>':""}</span></div>
         <div class="pr-actions">
@@ -451,6 +451,7 @@ function submitExam(){
   session.correctCount=correct; session.perUnit=perUnit; session.missed=missed;
   const pct=Math.round(correct/session.queue.length*100);
   if(!state.examDone[currentSubject]) state.examDone[currentSubject]={};
+  if(pct===100){ for(const id of session.queue){ const r=rec(id); if(r.streak<3) r.streak=3; } } /* امتحان كامل بلا خطأ = إتقان أسئلته */
   state.examDone[currentSubject][session.kindKey]={pct, date:Date.now()};
   if(!state.history) state.history=[];
   state.history.unshift({id:Date.now()+"-"+Math.floor(Math.random()*1e6), subject:currentSubject, kindKey:session.kindKey, title:session.title, score:correct, total:session.queue.length, pct, date:Date.now(), queue:[...session.queue], answers:Object.assign({},session.answers), missed:[...missed], perUnit:JSON.parse(JSON.stringify(perUnit))});
