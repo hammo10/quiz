@@ -358,3 +358,12 @@ body.focus-mode #view-history .page-head,body.focus-mode #historyList,body.focus
 .q-figure{text-align:center;margin:0 0 18px}
 .q-figure img{width:min(340px,100%);height:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
 body.focus-mode .q-figure img{width:min(340px,100%)}
+
+/* ===== Math typesetting: stacked fractions + radical bar ===== */
+.frac{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;margin:0 .14em;line-height:1.18;direction:ltr}
+.frac-num{padding:0 .38em .1em;border-bottom:1.5px solid currentColor}
+.frac-den{padding:.1em .38em 0}
+.sqrt{display:inline-flex;direction:ltr;vertical-align:middle;align-items:flex-start}
+.sqrt-sym{font-size:1.18em;line-height:.95}
+.sqrt-body{border-top:1.5px solid currentColor;padding:0 .16em 0 .06em;margin-top:.14em}
+.opt .frac,.q-text .frac{font-size:.92em}

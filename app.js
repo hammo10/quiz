@@ -99,6 +99,44 @@ const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>
 function shuffle(arr){ const a=[...arr]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function sample(arr,n){ return shuffle(arr).slice(0, Math.min(n, arr.length)); }
 function qTextHtml(q){ return esc(q).replace(/(_{2,}|\.{3,})/g,'<span class="blank">…………</span>'); }
+/* تنسيق صيغ الرياضيات: كسور مكدسة وجذر بخط علوي وأساس لوغاريتم سفلي — مثل الـPDF */
+const SUB_DIGITS = {'₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9'};
+function mathLeaf(t){
+  return esc(t).replace(/log([₀-₉]+)/g, (m,s)=>'log<sub>'+s.replace(/[₀-₉]/g,c=>SUB_DIGITS[c]||c)+'</sub>');
+}
+const FRAC_HTML = (n,d)=>`<span class="frac"><span class="frac-num">${n}</span><span class="frac-den">${d}</span></span>`;
+const SQRT_HTML = (sym,body)=>`<span class="sqrt"><span class="sqrt-sym">${sym}</span><span class="sqrt-body">${body}</span></span>`;
+const MATH_PATTERNS = [
+  {type:'parenFrac', re:/\(([^()]*)\)\s*\/\s*\(([^()]*)\)/},
+  {type:'sqParenFrac', re:/\(([^()]*)\)²\s*\/\s*([0-9]+)/},
+  {type:'parenNumFrac', re:/\(([^()]*)\)\s*\/\s*([0-9]+)/},
+  {type:'tokenParenDen', re:/([-−]?[0-9A-Za-zθπ√∛²³⁴⁵⁶α₀-₉]+)\s*\/\s*\(([^()]*)\)/},
+  {type:'funcFrac', re:/((?:sin|cos|tan|sec|csc|cot)\([^()]*\))\s*\/\s*((?:sin|cos|tan|sec|csc|cot)\s*[A-Za-zθ]+|[^\s/]+)/},
+  {type:'tokenFrac', re:/([-−]?[0-9A-Za-zθπ√∛²³⁴⁵⁶α₀-₉]+)\s*\/\s*([0-9A-Za-zθπ²³⁴⁵⁶α₀-₉]+)/},
+  {type:'sqrtParen', re:/([√∛])\(([^()]*)\)/},
+  {type:'sqrtToken', re:/([√∛])([0-9]+)/}
+];
+function fmtMath(t){
+  let best=null;
+  for(const p of MATH_PATTERNS){
+    const m=p.re.exec(t);
+    if(m && (!best || m.index<best.m.index)) best={m,p};
+  }
+  if(!best) return mathLeaf(t);
+  const {m,p}=best;
+  const before=mathLeaf(t.slice(0,m.index));
+  const after=fmtMath(t.slice(m.index+m[0].length));
+  let core="";
+  if(p.type==='parenFrac') core=FRAC_HTML(fmtMath(m[1]),fmtMath(m[2]));
+  else if(p.type==='sqParenFrac') core=FRAC_HTML(fmtMath('('+m[1]+')²'),mathLeaf(m[2]));
+  else if(p.type==='parenNumFrac') core=FRAC_HTML(fmtMath(m[1]),mathLeaf(m[2]));
+  else if(p.type==='tokenParenDen'||p.type==='funcFrac'||p.type==='tokenFrac') core=FRAC_HTML(fmtMath(m[1]),fmtMath(m[2]));
+  else if(p.type==='sqrtParen') core=SQRT_HTML(m[1],fmtMath(m[2]));
+  else if(p.type==='sqrtToken') core=SQRT_HTML(m[1],mathLeaf(m[2]));
+  return before+core+after;
+}
+const fmtFor = (q,t)=> q.subject==="math" ? fmtMath(t) : esc(t);
+function qHtmlFor(q){ return q.subject==="math" ? fmtMath(q.q).replace(/(_{2,}|\.{3,})/g,'<span class="blank">…………</span>') : qTextHtml(q.q); }
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.hidden=false; clearTimeout(t._h); t._h=setTimeout(()=>{t.hidden=true;},3200); }
 function levelFor(pct){
   if(pct>=85) return {t:"ممتاز — جاهز تقريباً", d:"مستواك قوي. ركّز على الامتحان الشامل وباقي الأقسام لتثبيت النتيجة."};
@@ -320,7 +358,7 @@ function renderQuestion(q){
   const streak=state.stats[q.id]?.streak||0;
   let optsHtml;
   if(flash && !session.revealed){
-    optsHtml=session.display.map((o,i)=>`<button class="opt" disabled><span class="letter">${LETTERS[i]}</span><span dir="auto">${esc(o.text)}</span></button>`).join("")
+    optsHtml=session.display.map((o,i)=>`<button class="opt" disabled><span class="letter">${LETTERS[i]}</span><span dir="auto">${fmtFor(q,o.text)}</span></button>`).join("")
       +`<div style="margin-top:16px"><button class="btn btn-primary" id="revealBtn">اكشف الإجابة</button></div>`;
   } else {
     optsHtml=session.display.map((o,i)=>{
@@ -333,7 +371,7 @@ function renderQuestion(q){
         cls += sel===q.ans? " correct":" wrong";
       }
       const dis=flash || (marking&&sel!==undefined)? "disabled":"";
-      return `<button class="${cls}" data-opt="${o.orig}" ${dis}><span class="letter">${LETTERS[i]}</span><span dir="auto">${esc(o.text)}</span></button>`;
+      return `<button class="${cls}" data-opt="${o.orig}" ${dis}><span class="letter">${LETTERS[i]}</span><span dir="auto">${fmtFor(q,o.text)}</span></button>`;
     }).join("");
   }
   let feedbackHtml="";
@@ -341,19 +379,19 @@ function renderQuestion(q){
   if(instant&&sel!==undefined){
     const right=sel===q.ans;
     feedbackHtml=`<div class="feedback ${right?'ok':'bad'}">
-      <div class="answer-line">${right?"صح! أحسنت.":"خطأ — الإجابة الصحيحة:"} <span dir="auto">${esc(q.options[q.ans])}</span></div>
-      <div class="why"><b>لماذا؟</b> ${esc(q.why)}</div>
+      <div class="answer-line">${right?"صح! أحسنت.":"خطأ — الإجابة الصحيحة:"} <span dir="auto">${fmtFor(q,q.options[q.ans])}</span></div>
+      <div class="why"><b>لماذا؟</b> ${fmtFor(q,q.why)}</div>
       ${right?`<div class="why">سلسلة إجاباتك الصحيحة المتتالية لهذا السؤال: ${state.stats[q.id]?.streak||0} / 3 للإتقان.</div>`:`<div class="why">حُفظ في «نقاط ضعفي» وسيتكرر عليك في تدريب المعلم الذكي.</div>`}
     </div>`;
   } else if(session.mode==="exam"&&sel!==undefined){
     /* في الامتحان: تلوين الاختيار فقط دون كشف الإجابة الصحيحة أو الشرح */
     const right=sel===q.ans;
     feedbackHtml= right
-      ? `<div class="feedback ok"><div class="answer-line">إجابة صحيحة ✓</div><div class="why"><b>لماذا هذه هي الصحيحة؟</b> ${esc(q.why)}</div></div>`
-      : `<div class="feedback bad"><div class="answer-line">إجابة خاطئة — الإجابة الصحيحة: <span dir="auto">${esc(q.options[q.ans])}</span></div><div class="why"><b>لماذا؟</b> ${esc(q.why)}</div></div>`;
+      ? `<div class="feedback ok"><div class="answer-line">إجابة صحيحة ✓</div><div class="why"><b>لماذا هذه هي الصحيحة؟</b> ${fmtFor(q,q.why)}</div></div>`
+      : `<div class="feedback bad"><div class="answer-line">إجابة خاطئة — الإجابة الصحيحة: <span dir="auto">${fmtFor(q,q.options[q.ans])}</span></div><div class="why"><b>لماذا؟</b> ${fmtFor(q,q.why)}</div></div>`;
   } else if(flash&&session.revealed&&sel===undefined){
-    feedbackHtml=`<div class="feedback ok"><div class="answer-line">الإجابة الصحيحة: <span dir="auto">${esc(q.options[q.ans])}</span></div>
-      <div class="why"><b>لماذا؟</b> ${esc(q.why)}</div></div>`;
+    feedbackHtml=`<div class="feedback ok"><div class="answer-line">الإجابة الصحيحة: <span dir="auto">${fmtFor(q,q.options[q.ans])}</span></div>
+      <div class="why"><b>لماذا؟</b> ${fmtFor(q,q.why)}</div></div>`;
   }
   const nav=(instant||flash)
     ? `<div class="session-actions"><span class="muted">${session.mode==="weak"?"أجب، وسيتكرر السؤال حتى تتقنه (3 صح متتالية).":"اختر ثم اضغط التالي."}</span>
@@ -371,7 +409,7 @@ function renderQuestion(q){
     ${passageHtml}
     ${figureHtml}
     <div class="q-meta"><span class="ws">${esc(unitTitle(q))}</span><span>${CAT_LABEL[q.cat]||q.cat}</span><span>${esc(q.topic)}</span><span>سؤال ${q.n} في الملف الأصلي</span></div>
-    <p class="q-text" dir="auto">${qTextHtml(q.q)}</p>
+    <p class="q-text" dir="auto">${qHtmlFor(q)}</p>
     <div class="options">${optsHtml}</div>
     ${feedbackHtml}
     ${flash&&session.revealed&&sel===undefined?`<div class="session-actions"><span class="muted">قيّم نفسك بصدق:</span>
@@ -481,11 +519,11 @@ function finishSession(submitted){
     : session.queue.map(id=>{
       const q=QMAP.get(id); const isMissed=missedIds.includes(id); const yourSel=session.answers[id];
       return `<div class="review-item ${isMissed?'wrongd':'right'}">
-        <h4 dir="auto">${esc(unitTitle(q))} · سؤال ${q.n} — ${qTextHtml(q.q)}</h4>
-        <div class="corr">الإجابة الصحيحة: <span dir="auto">${esc(q.options[q.ans])}</span></div>
+        <h4 dir="auto">${esc(unitTitle(q))} · سؤال ${q.n} — ${qHtmlFor(q)}</h4>
+        <div class="corr">الإجابة الصحيحة: <span dir="auto">${fmtFor(q,q.options[q.ans])}</span></div>
         ${isMissed&&yourSel!==undefined&&yourSel>=0?`<div class="yours">إجابتك: <span dir="auto">${esc(q.options[yourSel]??"")}</span></div>`:""}
         ${isMissed&&yourSel===undefined?`<div class="yours">لم تُجب عن هذا السؤال.</div>`:""}
-        <p><b>لماذا؟</b> ${esc(q.why)}</p></div>`;
+        <p><b>لماذا؟</b> ${fmtFor(q,q.why)}</p></div>`;
     }).join("");
   const wkNow=weakIds();
   const breakdown = perUnit ? `<div class="breakdown">${cur().units.filter(u=>perUnit[u.id]).map(u=>{const b=perUnit[u.id];const p=Math.round(b.c/b.t*100);
@@ -569,11 +607,11 @@ function renderHistoryResult(entry){
     const q=QMAP.get(id); if(!q) return "";
     const isMissed=(entry.missed||[]).includes(id); const yourSel=entry.answers?.[id];
     return `<div class="review-item ${isMissed?'wrongd':'right'}">
-      <h4 dir="auto">${esc(unitTitleFor(q))} · سؤال ${q.n} — ${qTextHtml(q.q)}</h4>
-      <div class="corr">الإجابة الصحيحة: <span dir="auto">${esc(q.options[q.ans])}</span></div>
+      <h4 dir="auto">${esc(unitTitleFor(q))} · سؤال ${q.n} — ${qHtmlFor(q)}</h4>
+      <div class="corr">الإجابة الصحيحة: <span dir="auto">${fmtFor(q,q.options[q.ans])}</span></div>
       ${isMissed&&yourSel!==undefined&&yourSel>=0?`<div class="yours">إجابتك: <span dir="auto">${esc(q.options[yourSel]??"")}</span></div>`:""}
       ${isMissed&&yourSel===undefined?`<div class="yours">لم تُجب عن هذا السؤال.</div>`:""}
-      <p><b>لماذا؟</b> ${esc(q.why)}</p></div>`;
+      <p><b>لماذا؟</b> ${fmtFor(q,q.why)}</p></div>`;
   }).join("");
   const dt=new Date(entry.date).toLocaleString("ar-EG",{day:"numeric",month:"long",hour:"numeric",minute:"2-digit"});
   document.body.classList.add("focus-mode");
@@ -676,7 +714,7 @@ function renderWeak(){
       <div>
         <h4 dir="auto">${esc(unitTitle(q))} · سؤال ${q.n} — ${esc(q.q)}</h4>
         <div class="meta">${CAT_LABEL[q.cat]||q.cat} · ${esc(q.topic)} · محاولات: ${r.a} · صح: ${r.c} · خطأ: ${r.w}</div>
-        <span class="answer-chip">الإجابة: <span dir="auto">${esc(q.options[q.ans])}</span></span>
+        <span class="answer-chip">الإجابة: <span dir="auto">${fmtFor(q,q.options[q.ans])}</span></span>
         <div class="err-pips">سلسلة الصح الحالية: ${[0,1,2].map(i=>`<span class="pip ${i<r.streak?'on':''}"></span>`).join("")} ${r.streak}/3 للإتقان</div>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px">
@@ -750,14 +788,14 @@ function teacherReply(raw){
   }
   if(has("أخطائ","اخطائ","ضعف","مستو")){
     if(!tot.attempts) return {text:`لم تبدأ في <b>${SUBJECTS.find(s=>s.id===currentSubject).name}</b> بعد، فليس عندي بيانات عن أخطائك. ابدأ بأي تدريب وسأحفظ كل خطأ.` , actions:actTrain};
-    const top=wk.slice(0,5).map(id=>{const q=QMAP.get(id);return `• <b>${esc(unitTitle(q))}</b> (${esc(q.topic)}): الإجابة «<span dir="auto">${esc(q.options[q.ans])}</span>» — أخطأت ${state.stats[id].w} مرة.`;}).join("\n");
+    const top=wk.slice(0,5).map(id=>{const q=QMAP.get(id);return `• <b>${esc(unitTitle(q))}</b> (${esc(q.topic)}): الإجابة «<span dir="auto">${fmtFor(q,q.options[q.ans])}</span>» — أخطأت ${state.stats[id].w} مرة.`;}).join("\n");
     const wu=weakestUnit();
     return {text:`تحليلي في هذه المادة: متقن <b>${tot.mastered}/${tot.total}</b>، الدقة <b>${tot.accuracy}%</b>${wu!==null?`، أضعف قسم <b>${esc(cur().units.find(u=>u.id===wu).title)}</b>`:""}.\n${wk.length?"أكثر أخطائك تكراراً:\n"+top:"لا توجد أخطاء معلّقة — أحسنت!"}`, actions:actWeak+actTrain};
   }
   if(has("أصعب","اشرح لي سؤال","سؤال أخطأت")){
     if(!wk.length) return {text:"ليست عندك أخطاء معلّقة الآن في هذه المادة. تدرّب أولاً وسأشرح لك أي سؤال تخطئ فيه.", actions:actTrain};
     const q=QMAP.get(wk[0]);
-    return {text:`أصعب سؤال عليك حالياً (${esc(unitTitle(q))} — ${esc(q.topic)}):\n<span dir="auto">${esc(q.q)}</span>\nالإجابة: <b dir="auto">${esc(q.options[q.ans])}</b>\nلماذا؟ ${esc(q.why)}`, actions:actWeak};
+    return {text:`أصعب سؤال عليك حالياً (${esc(unitTitle(q))} — ${esc(q.topic)}):\n<span dir="auto">${esc(q.q)}</span>\nالإجابة: <b dir="auto">${fmtFor(q,q.options[q.ans])}</b>\nلماذا؟ ${fmtFor(q,q.why)}`, actions:actWeak};
   }
   if(has("خطة","خطه","الليلة","ابدأ من أين","من أين أبدأ")){
     return {text:`خطة ${SUBJECTS.find(s=>s.id===currentSubject).name} المقترحة لك الآن:\n1) تدرّب قسماً قسماً مع الشرح الفوري (متقن حالياً ${tot.mastered}/${tot.total})\n2) عالج نقاط الضعف (${wk.length}) حتى 3 صح متتالية\n3) امتحن كل قسم من قائمة الامتحانات\n4) اختم بالامتحان الشامل بوقت`, actions:actWeak+actFull};
